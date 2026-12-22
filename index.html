@@ -1,1 +1,245 @@
-github.com/phanduykhanh9779-star/Ch-m-c-ng-m-gia/new/main?filename=index.html
+<!DOCTYPE html>
+<html lang="vi" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google" content="notranslate">
+<title>Quản lý nhân viên - Chấm công - Tính lương</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#18212f;--mut:#667085;--line:#dde2ea;--pri:#1d4ed8;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,Segoe UI,Roboto,Arial,sans-serif}
+header{background:var(--pri);color:#fff;padding:12px}
+header h1{font-size:18px;margin:0 0 8px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button,input,select{font:inherit;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+button{cursor:pointer}
+button.p{background:var(--pri);color:#fff;border-color:var(--pri)}
+nav{display:flex;gap:4px;padding:8px;position:sticky;top:0;background:var(--bg);z-index:2;overflow:auto}
+nav button{white-space:nowrap}
+nav button.on{background:var(--ink);color:#fff}
+main{padding:0 8px 40px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
+.row{display:flex;gap:6px;margin-bottom:6px;align-items:center}
+.row>*{flex:1;min-width:0}
+label{font-size:12px;color:var(--mut);display:block}
+label input,label select{width:100%;color:var(--ink);font-size:14px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:8px 0}
+.d{padding:3px 0;text-align:center;border-radius:6px;min-height:46px;font-size:11px;line-height:1.25}
+.d b{display:block;font-size:14px}
+.d.sun{color:var(--bad)}
+.d.X{background:#dcfce7}.d.H{background:#fef9c3}.d.P,.d.L{background:#dbeafe}.d.K{background:#fee2e2}
+.d.late{border:2px solid #ea580c}
+.sum{font-size:13px;border-top:1px dashed var(--line);padding-top:6px}
+.sum div{display:flex;justify-content:space-between;gap:8px}
+.total{font-weight:700;font-size:16px;color:var(--ok)}
+.num{color:var(--mut);font-weight:700;flex:0 0 auto!important}
+.scroll{overflow:auto;background:#fff;border-radius:10px}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #999;padding:4px 6px;text-align:right;white-space:nowrap}
+th{background:#eef1f6;text-align:center}
+td.l{text-align:left}
+.panel{max-width:520px}
+.panel label{margin-bottom:8px}
+#modal{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;padding:10px;z-index:9}
+#modal>div{background:#fff;border-radius:14px;padding:14px;width:100%;max-width:420px;max-height:92vh;overflow:auto}
+.hint{color:var(--mut);font-size:12px}
+#print{display:none}
+@media print{
+ body{background:#fff;color:#000;font-size:11px}
+ header,nav,main,#modal{display:none!important}
+ #print{display:block}
+ th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .pg{break-after:page}.pg:last-child{break-after:auto}
+ h2{text-align:center;margin:0 0 4px;font-size:16px}
+ .c{text-align:center}
+ .sign{display:flex;justify-content:space-around;margin-top:24px;text-align:center;height:80px}
+ .att th,.att td{padding:3px 1px;text-align:center;font-size:9px}
+ .att td.l{text-align:left;padding-left:3px}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1 id="title">Quản lý nhân viên</h1>
+ <div class="bar">
+  Tháng <input type="month" id="month">
+  <label style="color:#fff">Công chuẩn <input type="number" id="std" min="1" max="31" style="width:80px"></label>
+ </div>
+</header>
+<nav>
+ <button data-t="emp" class="on">👥 Chấm công</button>
+ <button data-t="pay">💰 Bảng lương</button>
+ <button data-t="prt">🖨️ In A4</button>
+ <button data-t="set">⚙️ Cài đặt & sao lưu</button>
+</nav>
+<main>
+ <section id="emp">
+  <p class="hint">Bấm vào ngày để chấm công, ghi giờ đến, tăng ca, thưởng, phạt.
+  <b>X</b> đủ công · <b>½</b> nửa công · <b>P</b> phép có lương · <b>L</b> nghỉ lễ · <b>K</b> nghỉ không lương · viền cam = đi muộn</p>
+  <div id="grid"></div>
+ </section>
+ <section id="pay" hidden></section>
+ <section id="prt" hidden class="panel">
+  <p><button class="p" data-print="pay">In bảng lương tổng hợp</button></p>
+  <p><button class="p" data-print="att">In bảng chấm công cả tháng</button></p>
+  <p><button class="p" data-print="slip">In phiếu lương (mỗi người 1 tờ)</button></p>
+  <p><button data-print="blank">In bảng chấm công trắng (chấm tay)</button></p>
+  <p class="hint">Trong hộp thoại in: chọn khổ A4. Muốn lưu file thì chọn "Lưu dưới dạng PDF".</p>
+ </section>
+ <section id="set" hidden class="panel"></section>
+</main>
+<div id="modal"><div id="box"></div></div>
+<div id="print"></div>
+<style id="page"></style>
+<script>
+const KEY='qlnv_v1', $=id=>document.getElementById(id);
+const DEF={company:'CÔNG TY CỦA TÔI',start:'08:00',grace:5,mode:'time',fine:30000,perMin:2000,hours:8,ot:1.5};
+const blankEmp=()=>({name:'',role:'',salary:0,allow:0,months:{}});
+let D={cfg:{...DEF},std:{},emps:Array.from({length:15},blankEmp)};
+let saveOK=true;
+try{const s=localStorage.getItem(KEY);if(s)D=JSON.parse(s)}catch(e){saveOK=false}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){if(saveOK){saveOK=false;msg('Trình duyệt này không lưu được dữ liệu. Hãy mở bằng Chrome/Safari (không dùng chế độ ẩn danh).')}}}
+let M=(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')})();
+const ym=()=>M.split('-').map(Number);
+const nDays=()=>new Date(ym()[0],ym()[1],0).getDate();
+const dow=d=>new Date(ym()[0],ym()[1]-1,d).getDay();
+const WD=['CN','T2','T3','T4','T5','T6','T7'];
+const std=()=>D.std[M]||Array.from({length:nDays()},(_,i)=>dow(i+1)).filter(x=>x).length;
+const vnd=n=>Math.round(n).toLocaleString('vi-VN');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=v=>Math.max(0,Number(String(v).replace(/[^\d.]/g,''))||0);
+const SYM={X:'X',H:'½',P:'P',L:'L',K:'K'};
+// lương được giữ riêng theo từng tháng, sửa tháng này không làm đổi tháng cũ
+function mon(e,make){let m=e.months[M];if(!m){m={days:{},adv:0,salary:e.salary,allow:e.allow};if(make)e.months[M]=m}return m}
+const dname=(e,i)=>e.name||('Nhân viên '+(i+1));
+function lateMin(t){if(!t)return 0;const f=s=>{const[a,b]=s.split(':');return a*60+ +b};const x=f(t)-f(D.cfg.start);return x>D.cfg.grace?x:0}
+function calc(e){
+ const m=mon(e),c=D.cfg,r={work:0,off:0,lateN:0,lateM:0,lateFine:0,ot:0,bonus:0,fine:0,adv:m.adv||0,salary:m.salary,allow:m.allow};
+ for(let d=1;d<=nDays();d++){const x=m.days[d];if(!x)continue;
+  r.work+={X:1,H:.5,P:1,L:1}[x.s]||0; if(x.s==='K')r.off++;
+  if(x.late>0){r.lateN++;r.lateM+=x.late;r.lateFine+=x.lf||0}
+  r.ot+=x.ot||0;r.bonus+=x.bonus||0;r.fine+=x.fine||0}
+ r.base=r.salary/std()*r.work;
+ r.otPay=r.salary/std()/c.hours*c.ot*r.ot;
+ // phụ cấp chỉ trả khi trong tháng có công
+ r.al=r.work>0?r.allow:0;
+ r.net=Math.round(r.base+r.otPay+r.al+r.bonus-r.fine-r.lateFine-r.adv);
+ return r;
+}
+const active=()=>D.emps.map((e,i)=>({e,i})).filter(({e})=>e.name||Object.keys(mon(e).days).length);
+
+function sumHTML(e){const r=calc(e),l=(a,b)=>`<div><span>${a}</span><span>${b}</span></div>`;
+ return l('Công / nghỉ không lương',r.work+' / '+r.off)+l('Lương theo công',vnd(r.base))+l(`Tăng ca (${r.ot} giờ)`,vnd(r.otPay))+l('Phụ cấp',vnd(r.al))+l('Thưởng','+'+vnd(r.bonus))+l('Phạt','-'+vnd(r.fine))+l(`Đi muộn ${r.lateN} lần (${r.lateM} phút)`,'-'+vnd(r.lateFine))+l('Đã tạm ứng','-'+vnd(r.adv))+`<div class="total"><span>THỰC LĨNH</span><span>${vnd(r.net)} đ</span></div>`}
+function cardHTML(e,i){const m=mon(e);let h='';
+ for(let k=0;k<(dow(1)+6)%7;k++)h+='<span></span>';
+ for(let d=1;d<=nDays();d++){const x=m.days[d]||{},w=dow(d);
+  const mark=(x.bonus?'★':'')+(x.fine?'▼':'')+(x.ot?'+':'');
+  h+=`<button class="d ${x.s||''} ${x.late>0?'late':''} ${w?'':'sun'}" data-day="${d}" title="Ngày ${d} (${WD[w]})">${d}<b>${SYM[x.s]||'·'}</b>${mark}</button>`}
+ const f=(k,t,v,num_)=>`<label>${t}<input data-f="${k}" ${num_?'inputmode="numeric"':''} value="${esc(v)}"></label>`;
+ return `<div class="row"><span class="num">#${i+1}</span><input data-f="name" placeholder="Họ tên nhân viên" value="${esc(e.name)}"></div>
+ <div class="row">${f('role','Chức vụ',e.role)}${f('salary','Lương tháng (đ)',vnd(m.salary),1)}</div>
+ <div class="row">${f('allow','Phụ cấp (đ)',vnd(m.allow),1)}${f('adv','Tạm ứng (đ)',vnd(m.adv),1)}</div>
+ <div class="days">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<small style="text-align:center">${x}</small>`).join('')}${h}</div>
+ <div class="row"><button data-act="today">✔ Chấm hôm nay</button><button data-act="all">Chấm đủ tháng</button><button data-act="clear">Xóa tháng</button></div>
+ <div class="sum">${sumHTML(e)}</div>`}
+function drawCard(i){$('grid').children[i].innerHTML=cardHTML(D.emps[i],i)}
+function drawAll(){
+ $('title').textContent=D.cfg.company+' – Quản lý nhân viên';
+ $('month').value=M;$('std').value=std();
+ $('grid').innerHTML=D.emps.map((e,i)=>`<div class="card" data-i="${i}">${cardHTML(e,i)}</div>`).join('');
+ drawPay();
+}
+function payTable(sign){
+ const rows=active();if(!rows.length)return '<p style="padding:10px">Chưa có nhân viên. Nhập tên ở tab Chấm công.</p>';
+ let tot=0;
+ const body=rows.map(({e,i},k)=>{const r=calc(e);tot+=r.net;return `<tr><td>${k+1}</td><td class="l">${esc(dname(e,i))}</td><td>${r.work}</td><td>${vnd(r.base)}</td><td>${vnd(r.otPay)}</td><td>${vnd(r.al)}</td><td>${vnd(r.bonus)}</td><td>${vnd(r.fine)}</td><td>${vnd(r.lateFine)}</td><td>${vnd(r.adv)}</td><td><b>${vnd(r.net)}</b></td>${sign?'<td style="min-width:60px"></td>':''}</tr>`}).join('');
+ return `<table><tr><th>STT</th><th>Họ tên</th><th>Công</th><th>Lương công</th><th>Tăng ca</th><th>Phụ cấp</th><th>Thưởng</th><th>Phạt</th><th>Trừ muộn</th><th>Tạm ứng</th><th>Thực lĩnh</th>${sign?'<th>Ký nhận</th>':''}</tr>${body}<tr><th colspan="10">TỔNG CỘNG</th><th>${vnd(tot)}</th>${sign?'<th></th>':''}</tr></table>`;
+}
+function drawPay(){$('pay').innerHTML=`<p class="hint">Công chuẩn tháng này: ${std()} ngày. Đơn vị: đồng.</p><div class="scroll">${payTable()}</div>`}
+
+function modal(html){$('box').innerHTML=html;$('modal').style.display='flex'}
+const close=()=>$('modal').style.display='none';
+function msg(t){modal(`<p>${esc(t)}</p><button class="p" id="ok">Đóng</button>`);$('ok').onclick=close}
+function ask(t,yes){modal(`<p>${esc(t)}</p><div class="row"><button id="no">Hủy</button><button class="p" id="yes">Đồng ý</button></div>`);$('no').onclick=close;$('yes').onclick=()=>{close();yes()}}
+
+function editDay(i,d){
+ const e=D.emps[i],x=mon(e).days[d]||{};
+ const f=(id,t,v,type='text')=>`<label>${t}<input id="${id}" type="${type}" ${type==='text'?'inputmode="decimal"':''} value="${v||''}"></label>`;
+ modal(`<h3 style="margin:0 0 8px">${esc(dname(e,i))} – ${WD[dow(d)]} ${d}/${ym()[1]}</h3>
+ <label>Chấm công<select id="s">${[['','— Chưa chấm —'],['X','X: Đủ công'],['H','½: Nửa công'],['P','P: Nghỉ phép có lương'],['L','L: Nghỉ lễ có lương'],['K','K: Nghỉ không lương']].map(([v,t])=>`<option value="${v}" ${v===(x.s??'X')?'selected':''}>${t}</option>`).join('')}</select></label>
+ ${f('in',`Giờ đến (giờ vào làm ${esc(D.cfg.start)})`,x.in,'time')}
+ ${f('ot','Tăng ca (giờ)',x.ot)}${f('bonus','Thưởng (đ)',x.bonus)}${f('fine','Phạt (đ)',x.fine)}
+ <label>Lý do thưởng / phạt<input id="note" value="${esc(x.note)}"></label>
+ <div class="row" style="margin-top:10px"><button id="del">Xóa ngày</button><button id="no">Hủy</button><button class="p" id="yes">Lưu</button></div>`);
+ $('no').onclick=close;
+ $('del').onclick=()=>{delete mon(e,1).days[d];save();close();drawCard(i);drawPay()};
+ $('yes').onclick=()=>{
+  const s=$('s').value,worked=s==='X'||s==='H',t=worked?$('in').value:'',late=lateMin(t),c=D.cfg;
+  const n={s,in:t,late,lf:late?(c.mode==='time'?c.fine:late*c.perMin):0,ot:num($('ot').value.replace(',','.')),bonus:num($('bonus').value.replace(/[.,]/g,'')),fine:num($('fine').value.replace(/[.,]/g,'')),note:$('note').value.trim()};
+  mon(e,1).days[d]=n;save();close();drawCard(i);drawPay()};
+}
+$('grid').addEventListener('click',ev=>{
+ const card=ev.target.closest('.card');if(!card)return;const i=+card.dataset.i,e=D.emps[i],b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.day)return editDay(i,+b.dataset.day);
+ const done=()=>{save();drawCard(i);drawPay()};
+ const put=d=>{const m=mon(e,1);if(!m.days[d])m.days[d]={s:'X'}};
+ if(b.dataset.act==='today'){const n=new Date();if(n.getFullYear()!==ym()[0]||n.getMonth()+1!==ym()[1])return msg('Hãy chọn đúng tháng hiện tại để chấm hôm nay.');put(n.getDate());done()}
+ if(b.dataset.act==='all')ask('Chấm đủ công cho các ngày chưa chấm (trừ Chủ nhật)?',()=>{for(let d=1;d<=nDays();d++)if(dow(d))put(d);done()});
+ if(b.dataset.act==='clear')ask('Xóa toàn bộ chấm công, thưởng phạt tháng này của '+dname(e,i)+'?',()=>{const m=mon(e,1);m.days={};m.adv=0;done()});
+});
+$('grid').addEventListener('change',ev=>{
+ const k=ev.target.dataset.f;if(!k)return;const i=+ev.target.closest('.card').dataset.i,e=D.emps[i],v=ev.target.value;
+ if(k==='name'||k==='role')e[k]=v.trim();
+ else{const n=num(v.replace(/[.,]/g,'')),m=mon(e,1);m[k]=n;if(k!=='adv')e[k]=n;ev.target.value=vnd(n)}
+ save();$('grid').children[i].querySelector('.sum').innerHTML=sumHTML(e);drawPay();
+});
+$('month').onchange=e=>{if(e.target.value){M=e.target.value;drawAll()}};
+$('std').onchange=e=>{D.std[M]=Math.min(31,num(e.target.value))||0;save();drawAll()};
+document.querySelector('nav').onclick=ev=>{const t=ev.target.dataset.t;if(!t)return;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['emp','pay','prt','set'].forEach(s=>$(s).hidden=s!==t)};
+
+function attTable(blank){
+ const days=Array.from({length:nDays()},(_,i)=>i+1);
+ const rows=blank?D.emps.map((e,i)=>({e,i})):active();
+ return `<table class="att"><tr><th>STT</th><th>Họ tên</th>${days.map(d=>`<th>${d}<br>${WD[dow(d)]}</th>`).join('')}<th>Công</th><th>Muộn</th></tr>${rows.map(({e,i},k)=>{const m=mon(e),r=calc(e);return `<tr><td>${k+1}</td><td class="l">${esc(blank?e.name:dname(e,i))}</td>${days.map(d=>{const x=m.days[d];return `<td style="height:24px">${!blank&&x?(SYM[x.s]||'')+(x.late>0?'*':''):''}</td>`}).join('')}<td>${blank?'':r.work}</td><td>${blank?'':r.lateN}</td></tr>`}).join('')}</table><p>X: đủ công · ½: nửa công · P: phép · L: lễ · K: không lương · *: đi muộn</p>`;
+}
+const head=t=>`<b>${esc(D.cfg.company)}</b><h2>${t}</h2><p class="c">Tháng ${ym()[1]}/${ym()[0]}</p>`;
+const sign=a=>`<div class="sign">${a.map(x=>`<div><b>${x}</b><br><i>(Ký, ghi rõ họ tên)</i></div>`).join('')}</div>`;
+function doPrint(type){
+ if(type!=='blank'&&!active().length)return msg('Chưa có nhân viên nào để in.');
+ let h='',land=type!=='slip';
+ if(type==='pay')h=head('BẢNG THANH TOÁN LƯƠNG')+payTable(true)+sign(['Người lập bảng','Kế toán','Giám đốc']);
+ if(type==='att'||type==='blank')h=head('BẢNG CHẤM CÔNG')+attTable(type==='blank')+sign(['Người chấm công','Người duyệt']);
+ if(type==='slip')h=active().map(({e,i})=>{const notes=Object.entries(mon(e).days).filter(([d,x])=>d<=nDays()&&(x.late>0||x.bonus||x.fine||x.ot||x.note));
+  return `<div class="pg">${head('PHIẾU LƯƠNG')}<p>Họ tên: <b>${esc(dname(e,i))}</b> &nbsp; Chức vụ: ${esc(e.role)}<br>Lương tháng: ${vnd(mon(e).salary)} đ · Công chuẩn: ${std()}</p><div class="sum" style="font-size:13px">${sumHTML(e)}</div>${notes.length?`<h3>Chi tiết</h3><table><tr><th>Ngày</th><th>Giờ đến</th><th>Muộn (phút)</th><th>Trừ muộn</th><th>Tăng ca (giờ)</th><th>Thưởng</th><th>Phạt</th><th>Lý do</th></tr>${notes.map(([d,x])=>`<tr><td>${d}</td><td>${esc(x.in)}</td><td>${x.late||''}</td><td>${x.lf?vnd(x.lf):''}</td><td>${x.ot||''}</td><td>${x.bonus?vnd(x.bonus):''}</td><td>${x.fine?vnd(x.fine):''}</td><td class="l" style="white-space:normal">${esc(x.note)}</td></tr>`).join('')}</table>`:''}${sign(['Người lập phiếu','Người nhận'])}</div>`}).join('');
+ $('print').innerHTML=h;$('page').textContent=`@page{size:A4 ${land?'landscape':'portrait'};margin:10mm}`;
+ setTimeout(()=>window.print(),100);
+}
+$('prt').onclick=e=>{if(e.target.dataset.print)doPrint(e.target.dataset.print)};
+
+function drawSet(){
+ const c=D.cfg,f=(k,t,type='number')=>`<label>${t}<input data-c="${k}" type="${type}" value="${esc(c[k])}"></label>`;
+ $('set').innerHTML=f('company','Tên công ty / cửa hàng','text')+f('start','Giờ vào làm','time')+f('grace','Cho phép muộn (phút) mà không trừ')+
+ `<label>Cách trừ tiền đi muộn<select data-c="mode"><option value="time" ${c.mode==='time'?'selected':''}>Trừ cố định mỗi lần muộn</option><option value="min" ${c.mode==='min'?'selected':''}>Trừ theo số phút muộn</option></select></label>`+
+ f('fine','Tiền trừ mỗi lần muộn (đ)')+f('perMin','Tiền trừ mỗi phút muộn (đ)')+f('hours','Số giờ làm 1 ngày')+f('ot','Hệ số lương tăng ca')+
+ `<p class="hint">Mức trừ mới áp dụng cho các ngày chấm (hoặc lưu lại) từ bây giờ.</p><h3>Sao lưu dữ liệu</h3><p class="hint">Dữ liệu chỉ nằm trên máy này. Nên tải bản sao lưu mỗi tuần.</p>
+ <p><button class="p" id="bk">⬇ Tải file sao lưu</button> <button id="csv">⬇ Xuất Excel (CSV)</button></p><label>Khôi phục từ file sao lưu<input type="file" id="rs" accept=".json"></label>`;
+ $('bk').onclick=()=>dl(`sao-luu-nhan-vien-${M}.json`,JSON.stringify(D),'application/json');
+ $('csv').onclick=()=>{const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+  const rows=[['Họ tên','Chức vụ','Công','Lương công','Tăng ca','Phụ cấp','Thưởng','Phạt','Trừ muộn','Tạm ứng','Thực lĩnh']].map(r=>r.map(q).join(','));
+  active().forEach(({e,i})=>{const r=calc(e);rows.push([q(dname(e,i)),q(e.role),r.work,...[r.base,r.otPay,r.al,r.bonus,r.fine,r.lateFine,r.adv,r.net].map(Math.round)].join(','))});
+  dl(`bang-luong-${M}.csv`,'\ufeff'+rows.join('\n'),'text/csv')};
+ $('rs').onchange=ev=>{const file=ev.target.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{try{const n=JSON.parse(rd.result);
+  if(!Array.isArray(n.emps)||n.emps.length!==15||!n.cfg)throw 0;
+  ask('Thay toàn bộ dữ liệu hiện tại bằng bản sao lưu?',()=>{D=n;save();drawAll();drawSet();msg('Đã khôi phục.')})}catch(e){msg('File không đúng định dạng sao lưu.')}};rd.readAsText(file);ev.target.value=''};
+}
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+$('set').addEventListener('change',ev=>{const k=ev.target.dataset.c;if(!k)return;let v=ev.target.value;
+ if(['grace','fine','perMin','hours','ot'].includes(k))v=num(v)||(k==='hours'?8:0);
+ if(k==='start'&&!v)v='08:00';
+ D.cfg[k]=v;save();drawAll()});
+drawAll();drawSet();
+</script>
+</body>
+</html>
